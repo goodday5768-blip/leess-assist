@@ -96,7 +96,7 @@ ol.sl.kor{font-family:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",sans
   <div class="vb" id="vb"><div class="pgs" id="pgs"></div></div>
 </div>
 <script>
-const D = {"url": "https://script.google.com/macros/s/AKfycbyKGf4h-cdSKteg8QPTjZTvUVsbowp4S0WvaRuyzjFq4Xwm1nc9mOKl70P0tqKzyOKm/exec", "built": "12-01 22:10"};
+const D = {"url": "https://script.google.com/macros/s/AKfycbyKGf4h-cdSKteg8QPTjZTvUVsbowp4S0WvaRuyzjFq4Xwm1nc9mOKl70P0tqKzyOKm/exec", "built": "12-01 22:36"};
 // 해석 시험 앱(학생)·조교 선생님 앱 공용(2026-11-10): 지문 원본 모양 그리기 · 서버 통신 · 대기 줄 계산 · 실시간 신호
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -262,7 +262,12 @@ async function stuOpen() {
 async function cget(url) {   // 쪽 그림 이름은 내용에 묶여 있어 바뀌지 않는다 → 저장해 둔 것이 있으면 인터넷을 거치지 않는다
   let c = null;
   try { c = await caches.open('leess-orig-3'); const h = await c.match(url); if (h) return await h.arrayBuffer(); } catch (e) {}
-  const f = await fetch(url); if (!f.ok) throw new Error('no page');
+  // 12-01 저장소 나누기: 쪽 그림은 leess-assist/orig 와 leess-assist-o2/orig 두 곳에 있다(이름 첫 글자 8~f는 둘째 저장소 먼저). 한 곳에 없으면 다른 곳에서 찾는다.
+  const two = /^orig\/[0-9a-f]{16}\.bin$/.test(url), o2 = '../leess-assist-o2/' + url;
+  const tries = !two ? [url] : (/^orig\/[89a-f]/.test(url) ? [o2, url] : [url, o2]);
+  let f = null;
+  for (const u of tries) { try { f = await fetch(u); } catch (e) { f = null; } if (f && f.ok) break; }
+  if (!f || !f.ok) throw new Error('no page');
   if (c) c.put(url, f.clone()).catch(() => {});
   return f.arrayBuffer();
 }
